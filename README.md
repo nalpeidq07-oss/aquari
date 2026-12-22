@@ -1,0 +1,51 @@
+# Aquari (demo)
+
+Aquari is a demo app. Not affiliated with any AI model provider.
+
+## Run it
+
+The app is already built, so with only Node installed:
+
+```bash
+node serve.mjs     # http://localhost:5173 (PORT=... to change)
+```
+
+To change the code and rebuild:
+
+```bash
+npm install
+npm start          # builds, then serves
+```
+
+## How it works
+
+- AI calls go through [Puter.js](https://developer.puter.com). Puter opens its own sign-in popup on first use.
+- The model list is loaded live from Puter. Effort rules live in `src/lib/models.ts`.
+- "Free with Aquari" and "Free" are labels only. Usage still counts against your Puter account.
+- Change your name in Settings > Account (or the profile menu > Change name).
+- Chats are stored in your browser (IndexedDB). Share links only work in that browser.
+
+## When a usage limit is hit
+
+Aquari uses Puter first. When a service says its limit is used up, the reply shows which other service can take over.
+Add or remove services any time in Settings > API providers. Keys stay in your browser's storage.
+
+| Service | How to connect | Free tier (check their site, it changes) |
+|---|---|---|
+| OpenRouter | One-click sign in | `:free` models, about 50 requests a day |
+| Google AI Studio | API key | Gemini Flash and Gemma; prompts may be used to improve Google products |
+| Groq | API key | GPT-OSS and Qwen |
+| Z.ai | API key | GLM Flash |
+| NVIDIA | API key (needs `node serve.mjs`) | Kimi, GLM, Mistral, Nemotron |
+| Cloudflare Workers AI | API token and account ID (needs `node serve.mjs`) | 10,000 neurons a day |
+| Cohere | Trial key | Command models, monthly cap, non-commercial |
+| Vercel AI Gateway | API key | $5 credit every 30 days, limited models |
+| Requesty | API key | About 200 free requests a day |
+
+Free services often don't have the model you picked. The card says which model will answer, and each reply is labelled with it.
+Web search and image generation only work through Puter.
+
+`serve.mjs` forwards requests to the services above when they block direct browser calls. It stores and logs nothing.
+On a plain static host that forwarding isn't available.
+
+The provider connections were tested with simulated responses only, not with real accounts.

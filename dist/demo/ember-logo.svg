@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset="1" stop-color="#e0420f"/></linearGradient><linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36a"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="#fff4e3"/>
+<circle cx="512" cy="512" r="380" fill="#ffe3bf"/>
+<path d="M512 150 C600 300 720 360 720 560 C720 700 630 800 512 800 C394 800 304 700 304 560 C304 470 350 410 400 350 C420 420 450 450 480 460 C470 360 480 250 512 150Z" fill="url(#f1)"/>
+<path d="M512 330 C560 420 620 470 620 580 C620 670 575 730 512 730 C449 730 404 670 404 590 C404 520 450 490 470 440 C485 480 500 495 512 495 C520 440 512 400 512 330Z" fill="url(#f2)"/>
+<circle cx="512" cy="660" r="46" fill="#fff4e3"/>
+<text x="512" y="900" text-anchor="middle" font-family="Georgia, serif" font-size="92" font-weight="700" fill="#7a2f0d" letter-spacing="6">EMBER</text></svg>
