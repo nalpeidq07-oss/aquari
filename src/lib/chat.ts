@@ -5,8 +5,8 @@ import {
   type Attachment, type Message, type Snapshot,
 } from "./data";
 import { buildSystem, makeImage, oneShot, streamChat } from "./ai";
-import { ApiError, disconnect, isLimited, markLimited, providerChat, refreshModels, route } from "./providers";
-import { clampEffort, fastModel, getModel, isThinking, searchModel } from "./models";
+import { ApiError, disconnect, isLimited, markLimited, providerChat, prepareBackups, route } from "./providers";
+import { AUTO_ID, clampEffort, fastModel, getModel, isThinking, preferred, searchModel, type ModelDef } from "./models";
 import { toast, setStream, ui } from "./ui";
 import { getGpt } from "../data/catalog";
 import { fallbackTitle, titleCase } from "./time";
@@ -68,8 +68,15 @@ export async function sendMessage(chatId: string, o: { text: string; attachments
   const now = Date.now();
   const user: Message = { id: uid("m"), chatId, role: "user", content: o.text, attachments: o.attachments?.length ? o.attachments : undefined, tools: o.tools?.length ? o.tools : undefined, createdAt: now };
   const asst: Message = { id: uid("m"), chatId, role: "assistant", content: "", createdAt: now + 1 };
+  // First message without a Puter session: ask for a temporary account. This has to start inside the click,
+  // or the browser blocks Puter's window.
+  const auth = (window as any).puter?.auth;
+  const session = auth?.isSignedIn && !auth.isSignedIn() && route(getModel(getChat(chatId)?.model)) === "puter"
+    ? Promise.race([Promise.resolve(auth.signIn({ attempt_temp_user_creation: true })).catch(() => {}), new Promise((r) => setTimeout(r, 60_000))])
+    : undefined;
   setMessages(chatId, (ms) => [...ms, user, asst]);
   touchChat(chatId);
+  await session;
   await runAssistant(chatId, asst.id);
 }
 
@@ -132,7 +139,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
       if (forced && !isThinking(effort)) effort = clampEffort(model, "high");
       const thinking = isThinking(effort);
       const hint = thinking && (!model.native || !puterReply) ? EFFORT_HINTS[effort] || EFFORT_HINTS.high : "";
-      const system = buildSystem({ chat, settings: st.settings, memories: st.memories, temp: !!chat.temp, gptInstructions: gpt?.instructions, tools: puterReply ? tools : tools.filter((t) => !SEARCH_TOOLS.includes(t)) });
+      const system = buildSystem({ model: model.name, chat, settings: st.settings, memories: st.memories, temp: !!chat.temp, gptInstructions: gpt?.instructions, tools: puterReply ? tools : tools.filter((t) => !SEARCH_TOOLS.includes(t)) });
       const extra = [hint, !puterReply && searchy ? NO_WEB : ""].filter(Boolean);
       const messages = [{ role: "system", content: [system, ...extra].join("\n\n") }, ...toApi(history)];
       patchMessage(chatId, msgId, { model: model.id, effort });
@@ -151,7 +158,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
         patchMessage(chatId, msgId, thoughtSeconds ? { content: acc, thoughtSeconds } : { content: acc });
       };
       if (puterReply) {
-        await streamChat({
+        const ask = (model: ModelDef) => streamChat({
           model: model.id,
           messages,
           effort: model.native && effort !== "auto" ? effort : undefined,
@@ -165,6 +172,17 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
           onReasoning,
           onText,
         });
+        try {
+          await ask(model);
+        } catch (e) {
+          // "Auto" must not be stuck on a model that fails: try the dependable default once.
+          const spare = preferred("gpt-6.1-terra", "gpt-6-luna");
+          if ((chat.model && chat.model !== AUTO_ID) || acc || ctrl.signal.aborted || e instanceof ApiError || spare.id === model.id) throw e;
+          effort = clampEffort(spare, effort);
+          messages[0] = { role: "system", content: messages[0].content.replace(`You are ${model.name}`, `You are ${spare.name}`) };
+          patchMessage(chatId, msgId, { model: spare.id, effort });
+          await ask(spare);
+        }
       } else {
         await providerChat(service, model, {
           messages,
@@ -182,8 +200,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
       const patch: Partial<Message> = { error: e?.message || "Something went wrong while generating the response.", content: acc, reasoning: reasoning || undefined };
       if (e instanceof ApiError && e.kind === "limit") {
         markLimited(service, e.retryAfter || 600_000);
-        // OpenRouter's free list is public, so the best match can be suggested before signing in.
-        await refreshModels("openrouter");
+        await prepareBackups(getModel(getMessages(chatId).find((m) => m.id === msgId)?.model));
         patch.limit = service;
       } else if (e instanceof ApiError && e.kind === "auth" && service !== "puter") {
         disconnect(service);

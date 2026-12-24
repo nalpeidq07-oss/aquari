@@ -66,7 +66,7 @@ export interface UIState {
   emptyHeading: string;
 }
 
-const HEADINGS = ["Ready when you are.", "What can I help with?", "Where should we begin?", "What’s on the agenda today?", "Hey, Riley. Ready to dive in?"];
+const HEADINGS = ["Ready when you are.", "What can I help with?", "Where should we begin?", "What’s on the agenda today?", "Ready to dive in?"];
 let first = true;
 export function nextHeading() {
   if (first) {

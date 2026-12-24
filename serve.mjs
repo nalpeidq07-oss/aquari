@@ -9,9 +9,11 @@ const root = join(process.cwd(), "dist");
 const port = Number(process.env.PORT || 5173);
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json",
-  ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".ico": "image/x-icon", ".map": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".ico": "image/x-icon", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".map": "application/json",
 };
+
+import { freeModels } from "./free-check.mjs";
 
 const upstream = {
   openrouter: "https://openrouter.ai",
@@ -57,9 +59,10 @@ async function proxy(req, res, url) {
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x");
+    if (url.pathname === "/api/free") return res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(await freeModels()));
     if (url.pathname.startsWith("/proxy/")) return await proxy(req, res, url);
     let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
-    let file = join(root, p);
+    let file = join(root, url.pathname === "/privacy" ? "privacy.html" : p);
     let ok = false;
     try { ok = (await stat(file)).isFile(); } catch {}
     if (!ok) file = join(root, "index.html");

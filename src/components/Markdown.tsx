@@ -182,7 +182,8 @@ export function renderInline(s: string, k = ""): ReactNode[] {
         const close = s.indexOf(")", j + 2);
         if (close > -1) {
           const text = s.slice(i + 1, j);
-          const href = s.slice(j + 2, close).trim().split(/\s+/)[0];
+          const raw = s.slice(j + 2, close).trim().split(/\s+/)[0];
+          const href = /^(https?:|mailto:|#|\/)/i.test(raw) ? raw : undefined;
           const pill = DOMAIN_RE.test(text.trim());
           push(
             pill ? (

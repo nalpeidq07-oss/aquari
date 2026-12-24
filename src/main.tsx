@@ -1,3 +1,4 @@
+import { startTranslation } from "./lib/i18n";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
 import "./styles/base.css";
@@ -7,7 +8,8 @@ import "./styles/overlays.css";
 import "./styles/pages.css";
 import "./styles/aquari.css";
 import { loadModels } from "./lib/models";
-import { finishOpenRouterSignIn, pendingSignIn, refreshModels, providers } from "./lib/providers";
+import { finishOpenRouterSignIn, pendingSignIn, refreshModels, providers, loadServerChecks } from "./lib/providers";
+import { loadScores } from "./lib/scores";
 import { retryAssistant } from "./lib/chat";
 import { navigate } from "./lib/router";
 import { App } from "./App";
@@ -27,7 +29,10 @@ const dataReady = initData();
 createRoot(document.getElementById("root")!).render(<App />);
 
 const modelsReady = loadModels();
-Object.keys(providers.get().keys).forEach(refreshModels);
+dataReady.then(startTranslation);
+loadScores();
+loadServerChecks();
+[...new Set(["openrouter", ...Object.keys(providers.get().keys)])].forEach(refreshModels);
 
 if (code)
   Promise.all([dataReady, Promise.race([modelsReady, new Promise((r) => setTimeout(r, 4000))])])

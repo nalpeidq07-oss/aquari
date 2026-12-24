@@ -2,9 +2,10 @@
 import { useState, type FormEvent, type MouseEvent } from "react";
 import {
   PROVIDERS, askForKey, clearLimit, disconnect, isConnected, isLimited, limitedUntil, openRouterSignInUrl, prefer, prettyModel, providerById,
-  providerName, providers, saveKey, suggestions, type Provider,
+  providerName, providers, saveKey, suggestions, usable, type Provider,
 } from "../lib/providers";
 import { useStore } from "../lib/store";
+import { scores } from "../lib/scores";
 import { flush, getChat, type Message } from "../lib/data";
 import { retryAssistant } from "../lib/chat";
 import { catalog, getModel } from "../lib/models";
@@ -66,7 +67,7 @@ export function KeyBox({ id, onSaved }: { id: string; onSaved?(): void }) {
         <button className="btn black pill sm" disabled={!ready}>Save</button>
       </div>
       <div className="kb-note">
-        {p.free} <a href={p.keyUrl} target="_blank" rel="noopener noreferrer">Open the key page</a>
+        {p.free} Use a key with no billing set up, or paid models may be used. <a href={p.keyUrl} target="_blank" rel="noopener noreferrer">Open the key page</a>
       </div>
     </form>
   );
@@ -75,9 +76,11 @@ export function KeyBox({ id, onSaved }: { id: string; onSaved?(): void }) {
 export function LimitCard({ m }: { m: Message }) {
   const state = useStore(providers, (s) => s);
   useStore(catalog, (s) => s.models);
+  useStore(scores, (s) => s.at);
   const limited = m.limit!;
   const model = getModel(m.model);
-  const options = suggestions(model, [limited]);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const options = suggestions(model, [limited, ...skipped]);
   const best = options[0];
   const back = { chatId: m.chatId, msgId: m.id };
   const go = (id: string) => {
@@ -96,10 +99,20 @@ export function LimitCard({ m }: { m: Message }) {
           <ProviderLink p={best.provider} back={back} onContinue={go} onAsk={ask} />
         </p>
       ) : (
-        <p>Oop - Your usage limit in {providerName(limited)} was hit. Every free service is limited right now, so try again in about {wait} min.</p>
+        <p>Oop - Your usage limit in {providerName(limited)} was hit. {skipped.length ? "There are no other free services to suggest right now." : `Every free service is limited right now, so try again in about ${wait} min.`}</p>
       )}
-      {best && !best.exact && best.modelId && (
-        <div className="lc-sub">{best.provider.name} doesn't offer {model.name} for free, so {prettyModel(best.modelId)} will answer.</div>
+      {best && (
+        <div className="lc-sub">
+          {!best.modelId
+            ? `Once ${best.provider.name} is connected, Aquari checks which of its models are free and uses the highest-scoring one.`
+            : `${best.exact ? "" : `${model.name} isn't confirmed free there. `}${prettyModel(best.modelId)} is free on ${best.provider.name}${best.points === undefined ? "" : ` (Artificial Analysis score ${Math.round(best.points)})`}.`}
+        </div>
+      )}
+      {best?.provider.trial && (
+        <div className="lc-sub">
+          This provider gives you a Free Trial. Click "I can't get it" to use another one.{" "}
+          <button className="btn outline pill sm" onClick={() => (setSkipped([...skipped, best.provider.id]), askForKey(m.id))}>I can't get it</button>
+        </div>
       )}
       {asking && <KeyBox key={asking} id={asking} onSaved={() => go(asking)} />}
       {options.length > 1 && (
@@ -136,11 +149,13 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit
 
 export function ProviderSettings() {
   useStore(providers, (s) => s);
+  const at = useStore(scores, (s) => s.at);
   const [open, setOpen] = useState<string | null>(null);
   const status = (id: string) => (isLimited(id) ? `Limit hit, retrying after ${clock(limitedUntil(id))}` : "");
   return (
     <div className="provider-list">
       <p className="s-desc">Aquari uses Puter first. When you hit a limit, it can continue with one of these free services. Keys are stored only on this device.</p>
+      <p className="s-desc">{at ? `Benchmark scores from OpenRouter, read at ${clock(at)}.` : "Benchmark scores haven't loaded yet."}</p>
       <div className="provider-row">
         <div className="pr-text">
           <b>Puter</b>
@@ -148,7 +163,7 @@ export function ProviderSettings() {
         </div>
         {isLimited("puter") && <button className="btn outline pill sm" onClick={() => clearLimit("puter")}>Use again</button>}
       </div>
-      {PROVIDERS.map((p) => (
+      {PROVIDERS.filter(usable).map((p) => (
         <div key={p.id} className="provider-item">
           <div className="provider-row">
             <div className="pr-text">

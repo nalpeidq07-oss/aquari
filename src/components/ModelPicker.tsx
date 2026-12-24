@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { t } from "../lib/i18n";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { RiOpenaiFill } from "react-icons/ri";
 import { SiAnthropic, SiDeepseek, SiGooglegemini, SiMeta, SiMistralai, SiQwen, SiNvidia, SiPerplexity, SiMoonshotai, SiMinimax, SiBytedance, SiAlibabacloud, SiX } from "react-icons/si";
 import { FaAmazon, FaMicrosoft } from "react-icons/fa6";
@@ -52,7 +53,7 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 }
 
 export function TierBadge({ tier }: { tier: "free" | "pro" }) {
-  return <span className={"tier " + tier}>{tier === "free" ? "Free" : "Free with Aquari"}</span>;
+  return <span className={"tier " + tier}>{tier === "free" ? "Free" : "✦ Aquari Select"}</span>;
 }
 
 const ctx = (n?: number) => (!n ? "" : n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M context` : `${Math.round(n / 1000)}K context`);
@@ -128,6 +129,16 @@ export function ThinkingButton({ chatId }: { chatId?: string | null }) {
 }
 
 function Panel({ chatId, close }: { chatId?: string | null; close: () => void }) {
+  // Shown once, the first time someone sees the badges.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("aquari.selectNotice")) return;
+      localStorage.setItem("aquari.selectNotice", "1");
+    } catch {
+      return;
+    }
+    setTimeout(() => alert(t("Aquari Select does not mean that you need a plan to use it.")), 100);
+  }, []);
   const { modelId, setModel } = useSelection(chatId);
   const { models, status } = useStore(catalog, (s) => s);
   const [q, setQ] = useState("");
@@ -168,7 +179,7 @@ function Panel({ chatId, close }: { chatId?: string | null; close: () => void })
               <span className="co-logo auto" style={{ width: 30, height: 30 }}><Logo size={18} /></span>
               <span className="model-text">
                 <span className="model-name">Auto</span>
-                <span className="model-desc">A balanced default, picked for you</span>
+                <span className="model-desc">The highest-scoring Free model right now</span>
               </span>
               {modelId === AUTO_ID && <Icon name="check" size={18} />}
             </button>
@@ -190,6 +201,7 @@ function Panel({ chatId, close }: { chatId?: string | null; close: () => void })
           {!shown.length && <div className="empty-note">No models match “{q}”.</div>}
         </div>
       </div>
+      <p className="effort-note">Some chats here use your provider credit, which is Free if you did not buy credits</p>
       <div className="mp-foot">
         <span className={"mp-dot " + status} />
         <span>{status === "live" ? "Live from Puter" : status === "loading" ? "Loading models…" : status === "cached" ? "Saved list from last visit" : "Short offline list"}</span>
@@ -207,7 +219,7 @@ export function ModelPicker({ chatId, gptName }: { chatId?: string | null; gptNa
     <>
       <button ref={btn} className="model-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} data-testid="model-picker">
         {!gptName && (modelId === AUTO_ID ? <Logo size={20} /> : <CompanyGlyph company={model.company} size={19} />)}
-        <span className="model-btn-label">{gptName || (modelId === AUTO_ID ? "Aquari Auto" : model.name)}</span>
+        <span className="model-btn-label">{gptName || (modelId === AUTO_ID ? "Auto" : model.name)}</span>
         {!gptName && modelId !== AUTO_ID && <TierBadge tier={model.tier} />}
         <Icon name="chevron-down" size={16} />
       </button>

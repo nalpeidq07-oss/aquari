@@ -1,6 +1,5 @@
 import { createStore, uid, useStore } from "./store";
 import { dbGet, dbSet } from "./db";
-import { buildSeed } from "../data/seed";
 import { DEFAULT_MODEL, type Effort } from "./models";
 import { fallbackTitle } from "./time";
 
@@ -97,7 +96,7 @@ export interface FeedbackRow {
   details?: string;
   createdAt: number;
 }
-export const DEFAULT_NAME = "Riley Morgan";
+export const DEFAULT_NAME = "Guest";
 export const firstName = (n: string) => n.split(/\s+/)[0];
 export const initialsOf = (n: string) => {
   const w = n.split(/\s+/).filter(Boolean);
@@ -210,15 +209,26 @@ function removeExamples(saved: any) {
   return { ...saved, chats, messages, settings, memories: (saved.memories || []).filter((m: Memory) => !/^mem[0-5]$/.test(m.id)) };
 }
 
+/** Earlier builds gave everyone three sample projects. Drop the ones the user never touched. */
+const SAMPLES: Record<string, string> = { "p-lisbon": "Lisbon trip", "p-thesis": "Thesis: urban heat", "p-coffee": "Coffee cart side hustle" };
+function removeSampleProjects(saved: any) {
+  const projects = (saved.projects || []).filter((p: Project) => {
+    const untouched = SAMPLES[p.id] === p.name && p.sources.every((s) => /^p[stc][12]$/.test(s.id));
+    return !untouched || saved.chats.some((c: Chat) => c.projectId === p.id);
+  });
+  return { ...saved, projects };
+}
+
 export async function initData() {
   const saved = await dbGet("state");
   if (saved && saved.v === 1) {
-    const s = saved.cleaned ? saved : removeExamples(saved);
-    data.set({ ...s, settings: { ...DEFAULT_SETTINGS, ...s.settings }, ready: true });
-    if (!saved.cleaned) persist();
+    const s = removeSampleProjects(saved.cleaned ? saved : removeExamples(saved));
+    const settings = { ...DEFAULT_SETTINGS, ...s.settings };
+    if (settings.name === "Riley Morgan") settings.name = DEFAULT_NAME;
+    data.set({ ...s, settings, ready: true });
+    if (!saved.cleaned || s.projects.length !== saved.projects?.length) persist();
   } else {
-    const s = buildSeed();
-    data.set({ ready: true, chats: s.chats, messages: s.messages, projects: s.projects, memories: s.memories, settings: DEFAULT_SETTINGS, feedback: [] });
+    data.set({ ready: true, chats: [], messages: {}, projects: [], memories: [], settings: DEFAULT_SETTINGS, feedback: [] });
     persist();
   }
 }
@@ -314,6 +324,26 @@ export function exportJSON() {
   const d = data.get();
   const chats = d.chats.filter((c) => !c.temp).map((c) => ({ ...c, messages: (d.messages[c.id] || []).map((m) => ({ role: m.role, content: m.content, createdAt: m.createdAt, attachments: m.attachments?.map((a) => ({ name: a.name, size: a.size })), image: m.generated?.url?.startsWith("data:") ? "(embedded image)" : m.generated?.url })) }));
   return JSON.stringify({ exportedAt: new Date().toISOString(), user: { name: userName(d.settings) }, settings: d.settings, projects: d.projects, memories: d.memories, chats }, null, 2);
+}
+
+// ---------- import and backup ----------
+/** Adds chats (and their messages) that aren't here yet. Nothing existing is changed. Returns how many were added. */
+export function mergeChats(chats: Chat[], messages: Record<string, Message[]>, projects: Project[] = [], memories: Memory[] = []): number {
+  const d = data.get();
+  const fresh = <T extends { id: string }>(have: T[], add: T[]) => add.filter((x) => !have.some((y) => y.id === x.id));
+  const added = fresh(d.chats, chats);
+  upd((d) => ({
+    chats: [...d.chats, ...added].sort((a, b) => b.updatedAt - a.updatedAt),
+    messages: { ...d.messages, ...Object.fromEntries(added.map((c) => [c.id, messages[c.id] || []])) },
+    projects: [...d.projects, ...fresh(d.projects, projects)],
+    memories: [...d.memories, ...fresh(d.memories, memories)],
+  }));
+  return added.length;
+}
+export function backupJSON() {
+  const d = data.get();
+  const chats = d.chats.filter((c) => !c.temp);
+  return JSON.stringify({ aquariBackup: 1, chats, messages: Object.fromEntries(chats.map((c) => [c.id, d.messages[c.id] || []])), projects: d.projects, memories: d.memories });
 }
 
 // ---------- derived ----------

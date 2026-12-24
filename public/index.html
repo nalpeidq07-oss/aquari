@@ -4,13 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Aquari</title>
-    <meta name="description" content="Aquari is a demo app. Not affiliated with any AI model provider." />
+    <meta name="description" content="Chat with many AI models in one place, with backups ranked by current benchmark scores. Not affiliated with any AI model provider." />
     <meta property="og:title" content="Aquari" />
-    <meta property="og:description" content="Aquari is a demo app. Not affiliated with any AI model provider." />
+    <meta property="og:description" content="Chat with many AI models in one place, with backups ranked by current benchmark scores. Not affiliated with any AI model provider." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>document.documentElement.classList.add("js");</script>
+    <style>.js .pre{display:none}.pre{max-width:680px;margin:0 auto;padding:24px 16px;font:16px/1.6 system-ui,sans-serif}</style>
     <script>
       // Apply the saved theme before first paint so there is no light flash in dark mode.
       try {
@@ -25,7 +29,15 @@
     <script src="https://js.puter.com/v2/"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Readable without JavaScript (crawlers); the app replaces it. -->
+      <main class="pre">
+        <h1>Aquari: many AI models in one chat</h1>
+        <p>Chat with the models offered by Puter.js, compare answers side by side, and continue on another service when a usage limit is hit. Backups are ranked by current Artificial Analysis scores.</p>
+        <p>Model use counts against your Puter account or your own service key. Aquari itself charges nothing.</p>
+        <p><a href="/privacy">Privacy</a></p>
+      </main>
+    </div>
     <script type="module" src="/assets/app.js"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { score, scores } from "./scores";
 // The model list is read live from Puter (puter.ai.listModels). The effort rules below mirror
 // Puter's server code (github.com/HeyPuter/puter, backend/drivers/ai).
 import { createStore } from "./store";
@@ -216,7 +217,23 @@ export function preferred(...ids: string[]): ModelDef {
   }
   return catalog.get().models.find((m) => m.company === "openai") || catalog.get().models[0];
 }
-export const autoModel = () => preferred("gpt-6.1-terra", "gpt-6-luna");
+let picked: { models: ModelDef[]; at: number; m: ModelDef } | undefined;
+/** "Auto": the highest-scoring model marked Free, by live benchmark scores (cheaper wins a tie). */
+export function autoModel(): ModelDef {
+  const models = catalog.get().models;
+  const at = scores.get().at;
+  if (picked?.models === models && picked.at === at) return picked.m;
+  let top: ModelDef | undefined;
+  let best = -1;
+  for (const m of models) {
+    if (m.tier !== "free") continue;
+    const s = score(m.id);
+    if (s === undefined) continue;
+    if (s > best || (s === best && (m.outPrice ?? 0) < (top?.outPrice ?? 0))) (top = m), (best = s);
+  }
+  picked = { models, at, m: top || preferred("gpt-6.1-terra", "gpt-6-luna") };
+  return picked.m;
+}
 export const fastModel = () => preferred("gpt-6-luna", "gpt-6.1-terra").id;
 export const searchModel = () => preferred("gpt-6.1-terra", "gpt-6-luna");
 

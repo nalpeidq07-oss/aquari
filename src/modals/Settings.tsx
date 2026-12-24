@@ -1,3 +1,6 @@
+import { importChatGPT } from "../lib/import";
+import { puter } from "../lib/ai";
+import { backupJSON, mergeChats } from "../lib/data";
 import { useState, type ReactNode } from "react";
 import { Dropdown, MenuItem, Modal, Popover, Toggle, useIsMobile } from "../components/ui";
 import { Icon } from "../lib/icons";
@@ -185,6 +188,41 @@ function DataControls({ id }: { id: string }) {
       <Row label="Archived chats"><button className="btn outline pill sm" onClick={() => openModal("archived")}>Manage</button></Row>
       <Row label="Archive all chats"><button className="btn outline pill sm" onClick={() => confirm("Archive all chats?", "Every unpinned chat will move to your archive. You can unarchive them later.", "Archive all", () => { archiveAll(); goNewChat(); }, "All chats archived")}>Archive all</button></Row>
       <Row label="Delete all chats"><button className="btn outline-red pill sm" onClick={() => confirm("Delete all chats?", "This permanently deletes every chat in your history. This can't be undone.", "Delete all", () => { deleteAllChats(); goNewChat(); }, "All chats deleted")}>Delete all</button></Row>
+      <Row label="Import from ChatGPT" desc="Choose conversations.json from your ChatGPT data export (unzip it first).">
+        <label className="btn outline pill sm">
+          Import
+          <input type="file" accept=".json,application/json" hidden onChange={async (e) => {
+            const input = e.currentTarget;
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+              const n = importChatGPT(await file.text());
+              toast(n === 1 ? "1 chat imported" : `${n} chats imported`, { tone: "dark" });
+            } catch (err: any) {
+              toast(err?.message || "That file couldn't be read.");
+            }
+            input.value = "";
+          }} />
+        </label>
+      </Row>
+      <Row label="Move between devices" desc="Back up saves your chats to your Puter storage. Restore on another device adds the ones missing there.">
+        <button className="btn outline pill sm" onClick={async () => {
+          try {
+            await puter().fs.write("aquari-backup.json", backupJSON(), { overwrite: true });
+            toast("Backed up to Puter", { tone: "dark" });
+          } catch {
+            toast("The backup didn't work. Sign in to Puter and try again.");
+          }
+        }}>Back up</button>
+        <button className="btn outline pill sm" onClick={async () => {
+          try {
+            const j = JSON.parse(await (await puter().fs.read("aquari-backup.json")).text());
+            toast(`${mergeChats(j.chats, j.messages, j.projects, j.memories)} chats restored`, { tone: "dark" });
+          } catch {
+            toast("No backup could be read from your Puter storage.");
+          }
+        }}>Restore</button>
+      </Row>
       <Row label="Export data" desc="Download your chats, projects and settings as a JSON file.">
         <button className="btn outline pill sm" onClick={() => {
           const a = document.createElement("a");

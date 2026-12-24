@@ -215,6 +215,7 @@ export function Sidebar() {
             <nav className="sb-nav">
               <Row icon="square-pen" label="New chat" hint={`${shift}${mod}O`.replace("⇧⌘", "⇧⌘")} onClick={() => goNewChat()} />
               <Row icon="search" label="Search chats" hint={`${mod}K`} onClick={() => (ui.set({ drawer: false }), openModal("search"))} />
+              <Row icon="sparkles" label="Compare models" onClick={() => (ui.set({ drawer: false }), openModal("compare"))} />
               <Row icon="images" label="Library" active={route.name === "library"} onClick={() => (ui.set({ drawer: false }), navigate("/library"))} />
             </nav>
             <div className="sb-scroll">

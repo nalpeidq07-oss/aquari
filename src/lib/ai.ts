@@ -145,12 +145,9 @@ const TOOL_HINTS: Record<string, string> = {
   canvas: "Canvas mode: when the user wants a document or code, write it in full in one clean fenced block or well-structured sections.",
 };
 
-export function buildSystem(o: { chat?: Chat; settings: Settings; memories: Memory[]; temp: boolean; gptInstructions?: string; tools: string[]; now?: Date }) {
-  const now = o.now || new Date();
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const date = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  const time = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-  let s = `You are Aquari, a helpful assistant. Current date: ${date}, ${time} in ${tz}. Answer in Markdown and use headings, lists, tables and fenced code blocks with a language tag when they help. Write maths with \\( \\) for inline and \\[ \\] for display, and treat "$" as plain currency. `;
+export function buildSystem(o: { model: string; chat?: Chat; settings: Settings; memories: Memory[]; temp: boolean; gptInstructions?: string; tools: string[] }) {
+  // Only the model's name. Anything after it is something the user set up or switched on.
+  let s = `You are ${o.model}`;
   if (!o.temp) {
     const st = o.settings;
     const lines: string[] = [];

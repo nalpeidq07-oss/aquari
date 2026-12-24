@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /proxy/
+Disallow: /api/
+
+Sitemap: https://aquari.onrender.com/sitemap.xml

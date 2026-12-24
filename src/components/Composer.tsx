@@ -232,7 +232,7 @@ export function Composer({ onSend, onStop, streaming, placeholder, menuPlacement
     setTool(null);
   };
 
-  const ph = placeholder || (tool && tool !== "study" && tool !== "agent" && tool !== "canvas" ? TOOLS[tool].placeholder : "Message Aquari…");
+  const ph = placeholder || (tool && tool !== "study" && tool !== "agent" && tool !== "canvas" ? TOOLS[tool].placeholder : "Message…");
   const pill = tool ? TOOLS[tool] : null;
 
   return (
