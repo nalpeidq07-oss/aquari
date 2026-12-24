@@ -70,6 +70,8 @@ const ROWS: string[][] = [
   ["Shopping research", "Pesquisa de compras", "Búsqueda de compras"],
   ["More", "Mais", "Más"],
   ["Message…", "Mensagem…", "Mensaje…"],
+  ["Writing…", "Escrevendo…", "Escribiendo…"],
+  ["Incomplete file", "Arquivo incompleto", "Archivo incompleto"],
   ["Message Aquari", "Mensagem para Aquari", "Mensaje para Aquari"],
   ["Dictate", "Ditar", "Dictar"],
   ["Send prompt", "Enviar", "Enviar"],

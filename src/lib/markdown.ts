@@ -7,6 +7,7 @@ export type Block =
   | { t: "p"; text: string }
   | { t: "hr" }
   | { t: "code"; lang: string; code: string; closed: boolean }
+  | { t: "file"; name: string; code: string; closed: boolean }
   | { t: "quote"; blocks: Block[] }
   | { t: "list"; ordered: boolean; start: number; items: { task: null | boolean; blocks: Block[] }[] }
   | { t: "table"; align: Align[]; head: string[]; rows: string[][] }
@@ -16,15 +17,20 @@ export type Block =
 
 /** `\( x \)` -> `$$ x $$` (inline) and `\[ x \]` -> display `$$` block. Code spans and fences are left untouched. */
 export function normalizeMath(src: string): string {
-  const parts = src.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g);
-  return parts
-    .map((p, i) => {
-      if (i % 2 === 1) return p;
-      return p
-        .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `\n\n$$\n${m.trim()}\n$$\n\n`)
-        .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$$${m.trim()}$$`);
-    })
-    .join("");
+  const fix = (p: string) =>
+    p
+      .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `\n\n$$\n${m.trim()}\n$$\n\n`)
+      .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$$${m.trim()}$$`);
+  // A fence closes only on the same number of backticks, so a file can hold code blocks of its own.
+  const re = /(`{3,})[\s\S]*?(?:\1|$)|`[^`\n]*`/g;
+  let out = "";
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    out += fix(src.slice(last, m.index)) + m[0];
+    last = re.lastIndex;
+  }
+  return out + fix(src.slice(last));
 }
 
 const indentOf = (l: string) => l.match(/^\s*/)![0].replace(/\t/g, "    ").length;
@@ -68,11 +74,12 @@ export function parseBlocks(lines: string[]): Block[] {
     }
 
     // fenced code
-    let m = line.match(/^(\s*)(`{3,}|~{3,})\s*([\w+#.-]*)[^\n]*$/);
+    let m = line.match(/^(\s*)(`{3,}|~{3,})\s*(.*)$/);
     if (m) {
       const fence = m[2];
       const ind = m[1].length;
-      const lang = (m[3] || "").toLowerCase();
+      const file = m[3].match(/^file:\s*(.+?)\s*$/i)?.[1];
+      const lang = m[3].match(/^[\w+#.-]*/)![0].toLowerCase();
       const body: string[] = [];
       i++;
       let closed = false;
@@ -86,7 +93,8 @@ export function parseBlocks(lines: string[]): Block[] {
         body.push(ind ? l.replace(new RegExp("^\\s{0," + ind + "}"), "") : l);
         i++;
       }
-      if (lang === "images") out.push({ t: "images", urls: body.map((b) => b.trim()).filter(Boolean) });
+      if (file) out.push({ t: "file", name: file, code: body.join("\n"), closed });
+      else if (lang === "images") out.push({ t: "images", urls: body.map((b) => b.trim()).filter(Boolean) });
       else out.push({ t: "code", lang, code: body.join("\n"), closed });
       continue;
     }
@@ -243,7 +251,7 @@ export function parseMarkdown(src: string): Block[] {
 /** Plain text of a markdown source (used for search snippets and copy). */
 export function stripMarkdown(s: string) {
   return s
-    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/(`{3,})[\s\S]*?\1/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/[#>*_`~|]/g, "")
@@ -252,9 +260,9 @@ export function stripMarkdown(s: string) {
 }
 
 export function lastCodeBlock(src: string): string | null {
-  const re = /```[^\n]*\n([\s\S]*?)(?:```|$)/g;
+  const re = /(`{3,})[^\n]*\n([\s\S]*?)(?:\1|$)/g;
   let m: RegExpExecArray | null;
   let last: string | null = null;
-  while ((m = re.exec(src))) last = m[1].replace(/\n$/, "");
+  while ((m = re.exec(src))) last = m[2].replace(/\n$/, "");
   return last;
 }

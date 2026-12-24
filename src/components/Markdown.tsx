@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { createContext, memo, useContext, useMemo, useState, type ReactNode } from "react";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
 import python from "highlight.js/lib/languages/python";
@@ -24,6 +24,10 @@ import kotlin from "highlight.js/lib/languages/kotlin";
 import { Icon } from "../lib/icons";
 import { parseMarkdown, type Block, type Align } from "../lib/markdown";
 import { openLightbox, toast } from "../lib/ui";
+import { downloadFile, extension, safeName } from "../lib/download";
+import { t } from "../lib/i18n";
+
+const Streaming = createContext(false);
 
 const LANGS: Record<string, any> = { python, javascript, typescript, sql, bash, json, css, xml, java, c, cpp, go, rust, yaml, markdown, diff, ruby, php, swift, kotlin };
 Object.entries(LANGS).forEach(([k, v]) => hljs.registerLanguage(k, v));
@@ -88,6 +92,25 @@ export function CodeBlock({ lang, code }: { lang: string; code: string }) {
         <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} />
       </pre>
     </div>
+  );
+}
+
+function FileCard({ name: raw, code, closed }: { name: string; code: string; closed: boolean }) {
+  const streaming = useContext(Streaming);
+  const name = safeName(raw);
+  const writing = !closed && streaming;
+  const bytes = new Blob([code]).size;
+  const size = bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  const info = writing ? t("Writing…") : !closed ? t("Incomplete file") : [extension(name).toUpperCase(), size].filter(Boolean).join(" · ");
+  return (
+    <button type="button" className="file-card" data-testid="file-card" disabled={writing} aria-label={`${t("Download")} ${name}`} onClick={() => downloadFile(name, code)}>
+      <Icon name="file-text" size={22} />
+      <span className="file-card-text">
+        <b>{name}</b>
+        <small>{info}</small>
+      </span>
+      <Icon name="download" size={18} />
+    </button>
   );
 }
 
@@ -334,6 +357,8 @@ function BlockView({ b }: { b: Block }): ReactNode {
       return <hr className="md-hr" />;
     case "code":
       return <CodeBlock lang={b.lang} code={b.code} />;
+    case "file":
+      return <FileCard name={b.name} code={b.code} closed={b.closed} />;
     case "quote":
       return <blockquote className="md-quote">{b.blocks.map((x, i) => <BlockMemo key={i} b={x} />)}</blockquote>;
     case "math":
@@ -364,14 +389,16 @@ function BlockView({ b }: { b: Block }): ReactNode {
 }
 const BlockMemo = memo(BlockView, (a, b) => JSON.stringify(a.b) === JSON.stringify(b.b));
 
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
+export const Markdown = memo(function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   return (
-    <div className="markdown">
-      {blocks.map((b, i) => (
-        <BlockMemo key={i} b={b} />
-      ))}
-    </div>
+    <Streaming.Provider value={streaming}>
+      <div className="markdown">
+        {blocks.map((b, i) => (
+          <BlockMemo key={i} b={b} />
+        ))}
+      </div>
+    </Streaming.Provider>
   );
 });
 

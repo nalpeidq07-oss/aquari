@@ -145,7 +145,7 @@ const AssistantMessage = memo(function AssistantMessage({ m, last, phase, stream
       <AssistantByline m={m} />
       {(m.reasoning || m.thoughtSeconds || thinkingLive) && <ThinkingBlock m={m} live={thinkingLive} />}
       {m.generated && <ImageCard m={m} />}
-      {m.content && <Markdown text={m.content} />}
+      {m.content && <Markdown text={m.content} streaming={streaming} />}
       {showDot && <span className="stream-dot" aria-label="Generating" />}
       {m.error && m.limit && <LimitCard m={m} />}
       {m.error && m.keyError && <KeyErrorCard m={m} />}

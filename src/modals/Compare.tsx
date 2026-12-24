@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, ModalHeader } from "../components/ui";
 import { Markdown } from "../components/Markdown";
-import { streamChat } from "../lib/ai";
+import { FILE_HINT, streamChat } from "../lib/ai";
 import { catalog, companyName, getModel, preferred } from "../lib/models";
 import { useStore } from "../lib/store";
 import { closeModal } from "../lib/ui";
@@ -27,7 +27,7 @@ export function CompareModal({ id }: { id: string }) {
       const m = getModel(pick);
       let text = "";
       try {
-        await streamChat({ model: m.id, messages: [{ role: "system", content: `You are ${m.name}` }, { role: "user", content: question }], signal: ctrl.signal, onText: (t) => set(i, (text += t)), onReasoning() {} });
+        await streamChat({ model: m.id, messages: [{ role: "system", content: `You are ${m.name}\n\n${FILE_HINT}` }, { role: "user", content: question }], signal: ctrl.signal, onText: (t) => set(i, (text += t)), onReasoning() {} });
       } catch (e: any) {
         if (!ctrl.signal.aborted) set(i, text + "\n\n**Error:** " + (e?.message || "This model couldn't answer."));
       }

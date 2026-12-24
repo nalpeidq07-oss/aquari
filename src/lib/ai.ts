@@ -145,9 +145,12 @@ const TOOL_HINTS: Record<string, string> = {
   canvas: "Canvas mode: when the user wants a document or code, write it in full in one clean fenced block or well-structured sections.",
 };
 
+/** Tells the model how to hand the user a file. Text formats only. */
+export const FILE_HINT = "When the user asks for a file, put its full contents in a block fenced by four backticks, with file: and the file name on the opening line, for example:\n````file:notes.txt\nok\n````\nUse one block per file. Only text-based file types work.";
+
 export function buildSystem(o: { model: string; chat?: Chat; settings: Settings; memories: Memory[]; temp: boolean; gptInstructions?: string; tools: string[] }) {
-  // Only the model's name. Anything after it is something the user set up or switched on.
-  let s = `You are ${o.model}`;
+  // The model's name and how to make files. Anything after that is something the user set up or switched on.
+  let s = `You are ${o.model}\n\n${FILE_HINT}`;
   if (!o.temp) {
     const st = o.settings;
     const lines: string[] = [];
