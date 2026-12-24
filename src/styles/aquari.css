@@ -247,3 +247,7 @@ html[data-theme="dark"] .bubble{background:var(--bubble)}
 html[data-theme="dark"] .ideas .idea-text b{font-weight:500}
 html[data-theme="dark"] .composer-row .icon-btn.round{background:#121a2b;border-color:rgba(150,170,215,.1)}
 html[data-theme="dark"] .conv-bottom{background:transparent}
+
+/* Keep the app pinned to the screen when the keyboard opens and closes */
+html.js, html.js body { overflow: hidden; overscroll-behavior: none; }
+html.js #root { position: fixed; inset: 0; height: auto; overflow: auto; }
