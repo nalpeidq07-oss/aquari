@@ -73,7 +73,7 @@ The base prompt is `You are <model name>`. Things the user turns on (custom inst
 ## Pages for visitors and crawlers
 
 `/privacy`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`.
-If you move to another domain, replace `aquari.onrender.com` in `public/robots.txt`, `public/sitemap.xml` and `public/llms.txt`.
+If you move to another domain, replace `aquari.work.gd` in `public/index.html`, `public/robots.txt`, `public/sitemap.xml` and `public/llms.txt`.
 
 ## Languages and shared chats
 

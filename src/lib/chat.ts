@@ -10,6 +10,7 @@ import { AUTO_ID, clampEffort, fastModel, getModel, isThinking, preferred, searc
 import { toast, setStream, ui } from "./ui";
 import { getGpt } from "../data/catalog";
 import { fallbackTitle, titleCase } from "./time";
+import { isLoaded, isLocalId, localChat } from "./local";
 
 const running = new Map<string, AbortController>();
 export const isRunning = (chatId: string) => running.has(chatId);
@@ -71,7 +72,7 @@ export async function sendMessage(chatId: string, o: { text: string; attachments
   // First message without a Puter session: ask for a temporary account. This has to start inside the click,
   // or the browser blocks Puter's window.
   const auth = (window as any).puter?.auth;
-  const session = auth?.isSignedIn && !auth.isSignedIn() && route(getModel(getChat(chatId)?.model)) === "puter"
+  const session = auth?.isSignedIn && !auth.isSignedIn() && !isLocalId(getChat(chatId)?.model) && route(getModel(getChat(chatId)?.model)) === "puter"
     ? Promise.race([Promise.resolve(auth.signIn({ attempt_temp_user_creation: true })).catch(() => {}), new Promise((r) => setTimeout(r, 60_000))])
     : undefined;
   setMessages(chatId, (ms) => [...ms, user, asst]);
@@ -107,7 +108,9 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
   try {
     const prevImage = [...history].reverse().find((m) => m.role === "assistant" && m.generated?.status === "done");
     const explicitImage = tools.includes("image");
-    const image = explicitImage || (await wantsImage(userMsg.content));
+    // A local chat never calls a cloud service, not even to ask whether a picture is wanted.
+    const onDevice = isLocalId(chat.model);
+    const image = !onDevice && (explicitImage || (await wantsImage(userMsg.content)));
 
     if (image) {
       setStream(chatId, { chatId, msgId, phase: "image" });
@@ -131,7 +134,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
       const st = data.get();
       const searchy = tools.some((t) => ["search", "research", "shopping"].includes(t));
       let model = getModel(chat.model);
-      service = force || route(model);
+      service = onDevice ? "local" : force || route(model);
       const puterReply = service === "puter";
       if (puterReply && searchy && model.company !== "openai") model = searchModel();
       const forced = tools.includes("thinking") || tools.includes("research");
@@ -140,7 +143,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
       const thinking = isThinking(effort);
       const hint = thinking && (!model.native || !puterReply) ? EFFORT_HINTS[effort] || EFFORT_HINTS.high : "";
       const system = buildSystem({ model: model.name, chat, settings: st.settings, memories: st.memories, temp: !!chat.temp, gptInstructions: gpt?.instructions, tools: puterReply ? tools : tools.filter((t) => !SEARCH_TOOLS.includes(t)) });
-      const extra = [hint, !puterReply && searchy ? NO_WEB : ""].filter(Boolean);
+      const extra = [onDevice ? "" : hint, !puterReply && searchy ? NO_WEB : ""].filter(Boolean);
       const messages = [{ role: "system", content: [system, ...extra].join("\n\n") }, ...toApi(history)];
       patchMessage(chatId, msgId, { model: model.id, effort });
       if (thinking) setStream(chatId, { chatId, msgId, phase: "thinking" });
@@ -157,7 +160,10 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
         acc += t;
         patchMessage(chatId, msgId, thoughtSeconds ? { content: acc, thoughtSeconds } : { content: acc });
       };
-      if (puterReply) {
+      if (onDevice) {
+        if (!isLoaded(model.id)) toast("Getting the model ready on your device…", { tone: "dark" });
+        await localChat(model.id, { messages, effort, signal: ctrl.signal, onReasoning, onText });
+      } else if (puterReply) {
         const ask = (model: ModelDef) => streamChat({
           model: model.id,
           messages,
@@ -219,7 +225,7 @@ export async function runAssistant(chatId: string, msgId: string, force?: string
   if (c && c.title === "New chat") {
     const first = getMessages(chatId).find((m) => m.role === "user")?.content || "";
     if (failed || ctrl.signal.aborted && !acc) patchChat(chatId, { title: fallbackTitle(first), titleFresh: Date.now() });
-    else if (isLimited("puter")) patchChat(chatId, { title: fallbackTitle(first), titleFresh: Date.now() });
+    else if (isLocalId(c.model) || isLimited("puter")) patchChat(chatId, { title: fallbackTitle(first), titleFresh: Date.now() });
     else generateTitle(chatId, first, acc || getMessages(chatId).find((m) => m.id === msgId)?.generated?.prompt || "");
   }
 }

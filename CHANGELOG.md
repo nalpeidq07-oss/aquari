@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-28
+
+### Added
+- Local AI: models that run on your own device, with WebGPU or WASM. Open it from the sidebar or the model list.
+- It checks your device and suggests a mode, a context window and a model.
+- The live list of open models from 0.5B to 7B (Q4_K_M), plus Ternary Bonsai 2 2B, 4B and 9B (Q2_0).
+
+## 2026-12-25
+
+### Changed
+- Search engines are now pointed to aquari.work.gd, with a more descriptive page title.
+
 ## 2026-12-24
 
 ### Added

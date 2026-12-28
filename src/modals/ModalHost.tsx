@@ -7,6 +7,7 @@ import { ArchivedModal, CreateProjectModal, FeedbackModal, GptModal, MemoriesMod
 import { SettingsModal } from "./Settings";
 import { UpgradeModal } from "./Upgrade";
 import { CompareModal } from "./Compare";
+import { LocalAIModal } from "./LocalAI";
 
 export function ModalHost() {
   const modals = useStore(ui, (s) => s.modals);
@@ -26,6 +27,7 @@ export function ModalHost() {
           case "archived": return <ArchivedModal key={m.id} id={m.id} />;
           case "shared-links": return <SharedLinksModal key={m.id} id={m.id} />;
           case "settings": return <SettingsModal key={m.id} id={m.id} tab={p.tab} />;
+          case "local": return <LocalAIModal key={m.id} id={m.id} />;
           case "compare": return <CompareModal key={m.id} id={m.id} />;
           case "upgrade": return <UpgradeModal key={m.id} id={m.id} />;
           case "confirm": return <ConfirmModal key={m.id} title={p.title} body={p.body} confirm={p.confirm} danger={p.danger} onConfirm={p.onConfirm} onClose={() => closeModal(m.id)} />;

@@ -3,4 +3,4 @@ Allow: /
 Disallow: /proxy/
 Disallow: /api/
 
-Sitemap: https://aquari.onrender.com/sitemap.xml
+Sitemap: https://aquari.work.gd/sitemap.xml

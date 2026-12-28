@@ -1,3 +1,5 @@
+import { local } from "../lib/local";
+import { openModal } from "../lib/ui";
 import { t } from "../lib/i18n";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { RiOpenaiFill } from "react-icons/ri";
@@ -140,6 +142,7 @@ function Panel({ chatId, close }: { chatId?: string | null; close: () => void })
     setTimeout(() => alert(t("Aquari Select does not mean that you need a plan to use it.")), 100);
   }, []);
   const { modelId, setModel } = useSelection(chatId);
+  const onDevice = useStore(local, (s) => s.saved);
   const { models, status } = useStore(catalog, (s) => s);
   const [q, setQ] = useState("");
   const [co, setCo] = useState("all");
@@ -184,6 +187,27 @@ function Panel({ chatId, close }: { chatId?: string | null; close: () => void })
               {modelId === AUTO_ID && <Icon name="check" size={18} />}
             </button>
           )}
+          {!needle && co === "all" && (
+            <>
+              {onDevice.map((m) => (
+                <button key={m.id} className="mp-row" role="menuitemradio" aria-checked={m.id === modelId} onClick={() => pick(m.id)}>
+                  <span className="co-logo auto" style={{ width: 30, height: 30 }}><Icon name="lightbulb" size={17} /></span>
+                  <span className="model-text">
+                    <span className="model-name">{m.name}</span>
+                    <span className="model-desc">On this device · {Math.round(m.ctx / 1024)}K context</span>
+                  </span>
+                  {m.id === modelId && <Icon name="check" size={18} />}
+                </button>
+              ))}
+              <button className="mp-row" onClick={() => (close(), openModal("local"))}>
+                <span className="co-logo auto" style={{ width: 30, height: 30 }}><Icon name="download" size={17} /></span>
+                <span className="model-text">
+                  <span className="model-name">Local AI</span>
+                  <span className="model-desc">Run a model on your own device</span>
+                </span>
+              </button>
+            </>
+          )}
           {shown.map((m, i) => (
             <div key={m.id}>
               {(i === 0 || shown[i - 1].company !== m.company) && <div className="menu-label">{companyName(m.company)}</div>}
@@ -220,7 +244,7 @@ export function ModelPicker({ chatId, gptName }: { chatId?: string | null; gptNa
       <button ref={btn} className="model-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} data-testid="model-picker">
         {!gptName && (modelId === AUTO_ID ? <Logo size={20} /> : <CompanyGlyph company={model.company} size={19} />)}
         <span className="model-btn-label">{gptName || (modelId === AUTO_ID ? "Auto" : model.name)}</span>
-        {!gptName && modelId !== AUTO_ID && <TierBadge tier={model.tier} />}
+        {!gptName && modelId !== AUTO_ID && !modelId.startsWith("local:") && <TierBadge tier={model.tier} />}
         <Icon name="chevron-down" size={16} />
       </button>
       {open && (

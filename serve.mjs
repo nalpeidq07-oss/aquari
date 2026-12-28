@@ -67,7 +67,9 @@ createServer(async (req, res) => {
     try { ok = (await stat(file)).isFile(); } catch {}
     if (!ok) file = join(root, "index.html");
     const body = await readFile(file);
-    res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream", "cache-control": "no-cache" });
+    res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream", "cache-control": "no-cache",
+      // Lets local AI use several CPU threads without breaking sign-in popups. Browsers that don't know it ignore it.
+      "document-isolation-policy": "isolate-and-credentialless" });
     res.end(body);
   } catch (e) {
     res.writeHead(500); res.end(String(e));

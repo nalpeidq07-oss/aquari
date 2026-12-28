@@ -366,7 +366,7 @@ export interface ProviderStream {
 const level = (e?: string) => (!e || e === "auto" || e === "none" ? undefined : e === "low" || e === "minimal" ? "low" : e === "medium" ? "medium" : "high");
 
 /** Some open models put their reasoning inside <think> tags at the start of the answer. */
-function thinkSplitter(o: ProviderStream) {
+export function thinkSplitter(o: ProviderStream) {
   let state: "start" | "think" | "text" = "start";
   let buf = "";
   return {

@@ -1,3 +1,4 @@
+import { isLocalId, localDef } from "./local";
 import { score, scores } from "./scores";
 // The model list is read live from Puter (puter.ai.listModels). The effort rules below mirror
 // Puter's server code (github.com/HeyPuter/puter, backend/drivers/ai).
@@ -237,7 +238,7 @@ export function autoModel(): ModelDef {
 export const fastModel = () => preferred("gpt-6-luna", "gpt-6.1-terra").id;
 export const searchModel = () => preferred("gpt-6.1-terra", "gpt-6-luna");
 
-export const getModel = (id?: string): ModelDef => (id && id !== AUTO_ID && find(id)) || autoModel();
+export const getModel = (id?: string): ModelDef => (isLocalId(id) ? localDef(id!) : (id && id !== AUTO_ID && find(id)) || autoModel());
 
 export const clampEffort = (m: ModelDef, e?: Effort): Effort => {
   if (!e || m.efforts.includes(e)) return e || "auto";
